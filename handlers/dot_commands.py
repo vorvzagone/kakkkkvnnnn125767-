@@ -720,7 +720,7 @@ def _countdown_text(seconds: int, *, test: bool = False) -> str:
     if days:
         clock = f"{days} дн. {clock}"
     title = "Тестовый отсчёт" if test else "До Нового года"
-    return f"🎄 <b>{title}:</b> <code>{clock}</code>"
+    return f"<b>{title}:</b> <code>{clock}</code>"
 
 
 def _newyear_url(target: datetime) -> str:
@@ -741,7 +741,7 @@ async def _start_newyear_countdown(
         return True
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="Открыть поздравление ✨", url=url)
+        InlineKeyboardButton(text="Открой", url=url)
     ]])
     remaining = max(0, ceil((target - datetime.now(timezone.utc)).total_seconds()))
     sent = await _send(
