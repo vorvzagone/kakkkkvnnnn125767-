@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>unhappy spy — панель</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="/webapp/style.css">
+</head>
+<body>
+<header id="topbar">
+  <button id="back" hidden>‹</button>
+  <div id="title">👁 unhappy spy</div>
+  <div id="stats"></div>
+</header>
+
+<!-- Экран 1: пользователи -->
+<section id="screen-users" class="screen">
+  <input id="q-users" class="search" placeholder="🔍 Поиск пользователя">
+  <div id="users" class="list"></div>
+</section>
+
+<!-- Экран 2: чаты -->
+<section id="screen-chats" class="screen" hidden>
+  <div id="owner-card"></div>
+  <input id="q-chats" class="search" placeholder="🔍 Поиск чата">
+  <div id="chats" class="list"></div>
+</section>
+
+<!-- Экран 3: переписка -->
+<section id="screen-dialog" class="screen" hidden>
+  <div id="dialog-head"></div>
+  <input id="q-msgs" class="search" placeholder="🔍 Поиск по сообщениям">
+  <button id="more">Загрузить старее ↓</button>
+  <div id="dialog" class="dialog"></div>
+</section>
+
+<script src="/webapp/app.js"></script>
+</body>
+</html>
