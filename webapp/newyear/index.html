@@ -259,7 +259,12 @@
   const treeCountdown=document.getElementById('treeCountdown');
   const openLetterButton=document.getElementById('openLetter');
   const launchParams=new URLSearchParams(location.search);
-  const launchAt=Number(launchParams.get('until')||launchParams.get('tgWebAppStartParam'))||0;
+  function nextTashkentMidnight(){
+    const offsetMs=5*60*60*1000;
+    const tashkentNow=new Date(Date.now()+offsetMs);
+    return Date.UTC(tashkentNow.getUTCFullYear(),tashkentNow.getUTCMonth(),tashkentNow.getUTCDate()+1)-offsetMs;
+  }
+  const launchAt=Number(launchParams.get('until')||launchParams.get('tgWebAppStartParam'))||nextTashkentMidnight();
   let treeStarted=!launchAt||Date.now()>=launchAt-5000;
   let treeIntroStarted=performance.now()-Math.min(5000,Math.max(0,5000-(launchAt-Date.now())));
   let lastCountdownText='';
