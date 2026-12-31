@@ -13,6 +13,7 @@ from urllib.parse import quote_plus
 
 import aiohttp
 from aiogram import Bot
+from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 import config as cfg
@@ -713,10 +714,15 @@ async def cmd_gif(bot: Bot, msg: Message, conn_id: str | None, args: str, db, ow
 
 def _countdown_text(seconds: int, *, test: bool = False) -> str:
     seconds = max(0, seconds)
-    days, seconds = divmod(seconds, 86400)
-    hours, seconds = divmod(seconds, 3600)
-    minutes, seconds = divmod(seconds, 60)
-    clock = f"{hours:02}:{minutes:02}:{seconds:02}"
+    days = 0
+    if seconds < 3600:
+        minutes, seconds = divmod(seconds, 60)
+        clock = f"{minutes:02}:{seconds:02}"
+    else:
+        days, seconds = divmod(seconds, 86400)
+        hours, seconds = divmod(seconds, 3600)
+        minutes, _ = divmod(seconds, 60)
+        clock = f"{hours:02}:{minutes:02}"
     if days:
         clock = f"{days} дн. {clock}"
     title = "Тестовый отсчёт" if test else "До Нового года"
@@ -751,19 +757,26 @@ async def _start_newyear_countdown(
 
     async def update_countdown() -> None:
         last_text = _countdown_text(remaining, test=test)
+        current_remaining = remaining
+        delay = 1 if current_remaining < 3600 else 60
         while True:
-            await asyncio.sleep(1)
+            await asyncio.sleep(delay)
             remaining_now = max(0, ceil((target - datetime.now(timezone.utc)).total_seconds()))
             if remaining_now <= 0:
                 final_text = "🎉 <b>С Новым годом!</b>" if not test else "✅ <b>Тестовый отсчёт завершён!</b>"
-                try:
-                    await bot.edit_message_text(
-                        text=final_text, chat_id=sent.chat.id, message_id=sent.message_id,
-                        business_connection_id=conn_id, reply_markup=keyboard,
-                    )
-                except Exception:
-                    _log.exception("Failed to finish countdown message")
-                return
+                while True:
+                    try:
+                        await bot.edit_message_text(
+                            text=final_text, chat_id=sent.chat.id, message_id=sent.message_id,
+                            business_connection_id=conn_id, reply_markup=keyboard,
+                        )
+                        return
+                    except TelegramRetryAfter as exc:
+                        _log.warning("FloodWait while finishing countdown; retrying in %s seconds", exc.retry_after)
+                        await asyncio.sleep(exc.retry_after)
+                    except Exception:
+                        _log.exception("Failed to finish countdown message")
+                        return
             current_text = _countdown_text(remaining_now, test=test)
             if current_text != last_text:
                 try:
@@ -775,9 +788,16 @@ async def _start_newyear_countdown(
                         reply_markup=keyboard,
                     )
                     last_text = current_text
+                except TelegramRetryAfter as exc:
+                    _log.warning("FloodWait while updating countdown; retrying in %s seconds", exc.retry_after)
+                    current_remaining = remaining_now
+                    delay = exc.retry_after
+                    continue
                 except Exception:
                     _log.exception("Failed to update countdown message")
                     return
+            current_remaining = remaining_now
+            delay = 1 if current_remaining < 3600 else 60
 
     task = asyncio.create_task(update_countdown())
     _COUNTDOWN_TASKS.add(task)
